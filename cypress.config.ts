@@ -1,5 +1,31 @@
+import path from 'path';
 import { defineConfig } from 'cypress';
 import { registerTasks } from './cypress/support/tasks';
+import baseViteConfig from './vite.config';
+
+const useFirebasePath = path.resolve(import.meta.dirname, 'src/composables/useFirebase');
+const useAuthPath = path.resolve(import.meta.dirname, 'src/composables/useAuth');
+const componentMocksPath = path.resolve(import.meta.dirname, 'cypress/support/componentMocks.ts');
+
+function cypressComponentMocksPlugin() {
+  return {
+    name: 'cypress-component-mocks',
+    enforce: 'pre' as const,
+    resolveId(source: string, importer?: string) {
+      const clean = source.split('?')[0];
+      if (clean === '@/composables/useFirebase' || clean === '@/composables/useAuth') {
+        return componentMocksPath;
+      }
+      if (importer) {
+        const resolved = path.resolve(path.dirname(importer), clean).replace(/\.ts$/, '');
+        if (resolved === useFirebasePath || resolved === useAuthPath) {
+          return componentMocksPath;
+        }
+      }
+      return null;
+    },
+  };
+}
 
 export default defineConfig({
   expose: {
@@ -22,7 +48,17 @@ export default defineConfig({
     },
   },
   component: {
-    devServer: { framework: 'vue', bundler: 'vite' },
+    devServer: {
+      framework: 'vue',
+      bundler: 'vite',
+      viteConfig: {
+        ...baseViteConfig,
+        plugins: [
+          cypressComponentMocksPlugin(),
+          ...(baseViteConfig.plugins || []),
+        ],
+      },
+    },
     supportFile: 'cypress/support/component.ts',
     indexHtmlFile: 'cypress/support/component-index.html',
     specPattern: 'cypress/components/**/*.cy.ts',
