@@ -190,10 +190,13 @@ function createWorkoutDetail(workoutId: string) {
 }
 
 export type WorkoutDetailContext = ReturnType<typeof createWorkoutDetail>;
-const WORKOUT_DETAIL_KEY: InjectionKey<WorkoutDetailContext> = Symbol('WorkoutDetail');
+export const WORKOUT_DETAIL_KEY: InjectionKey<WorkoutDetailContext> = Symbol('WorkoutDetail');
 
 /** Call once, in the page component. */
 export function provideWorkoutDetail(workoutId: string): WorkoutDetailContext {
+  const existing = inject(WORKOUT_DETAIL_KEY, null);
+  if (existing) return existing;
+
   const ctx = createWorkoutDetail(workoutId);
   provide(WORKOUT_DETAIL_KEY, ctx);
 
@@ -205,4 +208,8 @@ export function useWorkoutDetail(): WorkoutDetailContext {
   if (!ctx) throw new Error('useWorkoutDetail() must be used under a component that called provideWorkoutDetail()');
 
   return ctx;
+}
+
+export function useOptionalWorkoutDetail(): WorkoutDetailContext | null {
+  return inject(WORKOUT_DETAIL_KEY, null);
 }

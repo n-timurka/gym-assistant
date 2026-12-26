@@ -1,6 +1,7 @@
 import { mount } from 'cypress/vue'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { IonicVue } from '@ionic/vue'
+import { resetComponentMocks } from './componentMocks'
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/vue/css/core.css'
@@ -17,25 +18,39 @@ import '@ionic/vue/css/display.css'
 import '../../src/theme/variables.css'
 
 type MountParams = Parameters<typeof mount>
+type ComponentMountOptions = NonNullable<MountParams[1]> & { route?: string }
 
 declare global {
   namespace Cypress {
     interface Chainable {
-      mount(component: MountParams[0], options?: MountParams[1]): Chainable
+      mount(component: MountParams[0], options?: ComponentMountOptions): Chainable
     }
   }
 }
 
-Cypress.Commands.add('mount', (component, options = {}) => {
+beforeEach(() => {
+  resetComponentMocks()
+})
+
+Cypress.Commands.add('mount', (component, options: ComponentMountOptions = {}) => {
+  const { route, ...mountOptions } = options
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    routes: [
+      { path: '/exercises/:id', component: { template: '<div />' } },
+      { path: '/workouts/:id', component: { template: '<div />' } },
+      { path: '/programs/:id', component: { template: '<div />' } },
+      { path: '/:pathMatch(.*)*', component: { template: '<div />' } },
+    ],
   })
-  options.global = options.global || {}
-  options.global.plugins = [
+  mountOptions.global = mountOptions.global || {}
+  mountOptions.global.plugins = [
     [IonicVue, { animated: false }],
     router,
-    ...(options.global.plugins || []),
+    ...(mountOptions.global.plugins || []),
   ]
-  return mount(component, options)
+  if (route) {
+    return cy.wrap(router.push(route), { log: false }).then(() => mount(component, mountOptions))
+  }
+  return mount(component, mountOptions)
 })

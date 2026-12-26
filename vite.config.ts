@@ -95,5 +95,12 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "jsdom",
+    env: {
+      VITE_FIREBASE_API_KEY: "test-api-key",
+      VITE_FIREBASE_AUTH_DOMAIN: "demo-my-app.firebaseapp.com",
+      VITE_FIREBASE_PROJECT_ID: "demo-my-app",
+      VITE_FIREBASE_STORAGE_BUCKET: "demo-my-app.firebasestorage.app",
+      VITE_FIREBASE_APP_ID: "1:000000000000:web:0000000000000000",
+    },
   },
 });
