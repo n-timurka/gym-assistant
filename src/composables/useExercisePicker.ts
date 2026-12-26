@@ -46,7 +46,12 @@ export function useExercisePicker({ workout, exercises, getLatestWeight, persist
       : null
   );
 
-  const addExercise = async (exerciseId: string | number, index = targetIndex.value, swapping = isSwapping.value) => {
+  const addExercise = async (
+    exerciseId: string | number,
+    index = targetIndex.value,
+    swapping = isSwapping.value,
+    closeAfter = true,
+  ) => {
     const id = String(exerciseId);
     if (!workout.value || isExerciseInWorkout(id)) return;
 
@@ -66,12 +71,12 @@ export function useExercisePicker({ workout, exercises, getLatestWeight, persist
     else list.splice(index ?? list.length, 0, newExercise);
 
     await persist();
-    close();
+    if (closeAfter) close();
   };
 
   /** Sequential on purpose, so the order and duplicate checks stay deterministic. */
   const addExercises = async (ids: string[]) => {
-    for (const id of ids) await addExercise(id);
+    for (const id of ids) await addExercise(id, null, false, false);
   };
 
   return {
