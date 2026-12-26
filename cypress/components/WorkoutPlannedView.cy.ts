@@ -40,6 +40,8 @@ describe('<WorkoutPlannedView />', () => {
     cy.contains('No exercises added yet.').should('be.visible');
     cy.contains('ion-button', 'Add Exercise').click();
     cy.get('@openAddModal').should('have.been.calledOnce');
+    cy.get('ion-modal').contains('ion-button', 'Close').click();
+    cy.get('ion-modal').should('not.be.visible');
 
     cy.contains('ion-button', 'Add Workout').click();
     cy.get('ion-modal').contains('Add Workout').should('be.visible');

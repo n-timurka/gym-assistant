@@ -85,14 +85,15 @@ describe('WorkoutDetailPage - Planned Status Journey', () => {
       }
     });
     cy.get('ion-modal').contains('ion-item', 'Add').click();
+    cy.get('ion-modal.show-modal').should('not.exist');
 
     cy.contains('Barbell Bench Press').should('be.visible');
 
     // Add a second exercise via FAB / AddExerciseModal
     cy.get('ion-fab-button').click();
-    cy.get('ion-modal').contains('ion-title', 'Add Exercise').should('be.visible');
-    cy.get('ion-modal').contains('ion-chip', 'Back').click();
-    cy.get('ion-modal').contains('ion-item', 'Deadlift').click();
+    cy.get('ion-modal.show-modal').contains('ion-title', 'Add Exercise').should('be.visible');
+    cy.get('ion-modal.show-modal').contains('ion-chip', 'Back').click();
+    cy.get('ion-modal.show-modal').contains('ion-item', 'Deadlift').click();
 
     cy.contains('Deadlift').should('be.visible');
   });
@@ -140,7 +141,8 @@ describe('WorkoutDetailPage - Planned Status Journey', () => {
 
     // Re-add exercise and Start Training -> Ongoing
     cy.contains('ion-button', 'Add Exercise').click();
-    cy.get('ion-modal').contains('ion-item', 'Barbell Bench Press').click();
+    cy.get('ion-modal.show-modal').contains('ion-chip', 'Chest').click();
+    cy.get('ion-modal.show-modal').contains('ion-item', 'Barbell Bench Press').click();
     cy.contains('ion-button', 'Start Training').click();
 
     cy.get('.workout-ongoing-view').should('be.visible');

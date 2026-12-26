@@ -46,6 +46,8 @@ describe('<WorkoutDetailPage />', () => {
     cy.contains('Barbell Bench Press').should('be.visible');
     cy.get('ion-fab-button').should('be.visible').click();
     cy.get('@openAddModal').should('have.been.calledOnce');
+    cy.get('ion-modal').contains('ion-button', 'Close').click();
+    cy.get('ion-modal').should('not.be.visible');
 
     cy.get('ion-footer ion-button[color="success"]')
       .should('be.visible')

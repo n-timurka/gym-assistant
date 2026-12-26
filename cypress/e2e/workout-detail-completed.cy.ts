@@ -75,14 +75,16 @@ describe('WorkoutDetailPage - Completed Status Journey', () => {
     cy.contains('ion-item', 'Sets').should('contain', '3');
 
     // Full completion checkmark on Barbell Bench Press, none on Barbell Squat
-    cy.contains('ion-item', 'Barbell Bench Press').within(() => {
-      cy.contains('.sets-summary', '2 / 2 sets').should('be.visible');
-      cy.get('ion-icon[color="success"]').should('exist');
-    });
+    cy.get('.workout-completed-view').within(() => {
+      cy.contains('ion-item', 'Barbell Bench Press').within(() => {
+        cy.contains('.sets-summary', '2 / 2 sets').should('be.visible');
+        cy.get('ion-icon[color="success"]').should('exist');
+      });
 
-    cy.contains('ion-item', 'Barbell Squat').within(() => {
-      cy.contains('.sets-summary', '1 / 2 sets').should('be.visible');
-      cy.get('ion-icon[color="success"]').should('not.exist');
+      cy.contains('ion-item', 'Barbell Squat').within(() => {
+        cy.contains('.sets-summary', '1 / 2 sets').should('be.visible');
+        cy.get('ion-icon[color="success"]').should('not.exist');
+      });
     });
   });
 

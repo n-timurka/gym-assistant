@@ -130,13 +130,13 @@ describe('Workouts Page User Journey', () => {
     // Navigate to next week and verify created workout displays properly
     cy.get('.week-navigation-header ion-button').last().click();
     cy.get('.day-card')
-      .contains(nextWeekDate.getDate().toString())
+      .contains(new RegExp(`^${nextWeekDate.getDate()}$`))
       .closest('.day-card')
       .within(() => {
         cy.get('.workout-indicator').should('exist');
       })
     cy.get('.day-card')
-      .contains(nextWeekDate.getDate().toString())
+      .contains(new RegExp(`^${nextWeekDate.getDate()}$`))
       .closest('.day-card').click();
 
     cy.contains('ion-card-title', formatDate(nextWeekDate)).should('be.visible');
@@ -147,13 +147,13 @@ describe('Workouts Page User Journey', () => {
     cy.get('.week-navigation-header ion-button').first().click(); // back to previous
 
     cy.get('.day-card')
-      .contains(prevWeekDate.getDate().toString())
+      .contains(new RegExp(`^${prevWeekDate.getDate()}$`))
       .closest('.day-card')
       .within(() => {
         cy.get('.workout-indicator').should('exist');
       })
     cy.get('.day-card')
-      .contains(prevWeekDate.getDate().toString())
+      .contains(new RegExp(`^${prevWeekDate.getDate()}$`))
       .closest('.day-card').click();
 
     cy.contains('ion-card-title', formatDate(prevWeekDate)).should('be.visible');

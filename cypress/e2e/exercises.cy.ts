@@ -22,13 +22,13 @@ describe('Exercises List User Journey', () => {
     cy.get('.exercise-count').should('contain', 'Showing 15 exercises');
 
     // Search by name
-    cy.get('ion-searchbar input').type('Bench');
+    cy.get('ion-searchbar input').type('Bench', { scrollBehavior: 'center' });
     cy.contains('Barbell Bench Press').should('be.visible');
     cy.contains('Barbell Squat').should('not.exist');
 
     // Empty search state
-    cy.get('ion-searchbar input').clear();
-    cy.get('ion-searchbar input').type('DefinitelyMissingExerciseXYZ');
+    cy.get('ion-searchbar input').clear({ scrollBehavior: 'center' });
+    cy.get('ion-searchbar input').type('DefinitelyMissingExerciseXYZ', { scrollBehavior: 'center' });
     cy.contains('No exercises found').should('be.visible');
     cy.contains('No exercises match "DefinitelyMissingExerciseXYZ"').should('be.visible');
   });
@@ -59,7 +59,7 @@ describe('Exercises List User Journey', () => {
     cy.get('.exercise-count').should('contain', 'Showing 15 exercises');
 
     // Click exercise to navigate to /exercises/:id
-    cy.contains('ion-item', 'Barbell Bench Press').click();
+    cy.contains('ion-item', 'Barbell Bench Press').click({ scrollBehavior: 'center' });
     cy.url().should('include', '/exercises/1');
     cy.contains('h1', 'Barbell Bench Press').should('be.visible');
   });
