@@ -67,5 +67,5 @@
     "vue-tsc": "^2.2.12",
     "wait-on": "^9.5.1"
   },
-  "description": "An Ionic project"
+  "description": "Cross-platform fitness and workout tracking app built with Ionic Vue, Capacitor, and Firebase"
 }
