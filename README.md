@@ -1,112 +1,104 @@
 # Gym Assistant
 
-Gym Assistant is a modern fitness tracking application built with **Ionic Vue** and **Firebase**. It helps you manage your workouts, track your progress, and explore a comprehensive library of exercises.
+Gym Assistant is a cross-platform fitness tracking application built with **Ionic Vue 9**, **Vue 3**, **TypeScript**, **Capacitor 8**, and **Firebase 13** (with PWA support via `vite-plugin-pwa`). It helps you plan workouts, track active training sessions with a built-in rest timer, manage programs, and browse a detailed exercise library.
 
-## 🌟 Features
+## Features
 
--   **Workout Management**: Create, plan, and track your workouts. Monitor your progress in real-time during training.
--   **Exercise Library**: sophisticated exercise database with detailed descriptions, target muscles (primary/secondary), instructions, and pro-tips.
--   **Similar Exercises**: Smart suggestions for alternative exercises based on muscle groups and movement patterns.
--   **Progress Tracking**: Visual history of your lifts and cardio sessions. Track your "Best Time" or "Max Weight".
--   **Weekly Planning**: Plan your workouts for the week and stay consistent.
--   **Authentication**: Secure user accounts powered by Firebase Authentication.
+- **Workout Management & Weekly Planning**: Create, schedule, and review workouts across weeks and days.
+- **Active Training Mode**: Step through planned, ongoing (swipeable Swiper card deck), and completed workout views with live progress tracking and debounced auto-save.
+- **Rest Timer & Notifications**: Persistent countdown timer (`localStorage`) with floating modal across tabs, audio alarm, haptics, and native/web notifications.
+- **Programs**: Create and manage reusable multi-workout training programs with target sets/reps, frequency, and difficulty level.
+- **Exercise Library & Similar Suggestions**: Browse and filter exercises by category and equipment type, view instructions/muscles/tips, swap exercises on the fly, and see similar alternatives.
+- **Progress Tracking**: Automatically records workout progress (strength weights and cardio best times) per exercise.
+- **Account & Body Metrics**: Manage personal data, BMI calculation, and weight history.
+- **PWA & Mobile Ready**: Installable Progressive Web App with Workbox runtime caching and Capacitor 8 plugins (`@capacitor/filesystem`, `@capacitor/haptics`, `@capacitor/local-notifications`).
+- **Authentication**: Email/password accounts powered by Firebase Authentication with route guards.
 
-## 🛠️ Tech Stack
+## Tech Stack
 
--   **Framework**: [Ionic Framework](https://ionicframework.com/) with [Vue 3](https://vuejs.org/)
--   **Language**: TypeScript
--   **Backend**: Firebase (Firestore, Authentication)
--   **Build Tool**: Vite
--   **State Management**: Vue Composition API
+- **UI**: Vue `^3.5.44`, Ionic Vue `^9.0.10`, Ionicons `^8.1.0`, Swiper `^14.3.0`
+- **Routing & Language**: Vue Router `^4.5.0`, TypeScript `~5.9.0`
+- **Build & PWA**: Vite `^8.3.5`, `vite-plugin-pwa ^2.0.0`, `vue-tsc ^2.2.12`
+- **Native**: Capacitor `^8.6.0`
+- **Backend**: Firebase `^13.1.0` (Authentication, Cloud Firestore, Cloud Storage, Hosting)
+- **Testing**: Vitest `^5.0.5`, Vue Test Utils `^2.4.11`, Cypress `^16.3.0`
 
 ## Demo
-You can check the app, using this [link](https://gym-assistant-2e9f7.web.app/)
 
-## 📋 Prerequisites
+Live demo: [https://gym-assistant-2e9f7.web.app/](https://gym-assistant-2e9f7.web.app/)
 
-Before you begin, ensure you have the following installed:
+## Prerequisites
 
--   [Node.js](https://nodejs.org/) (LTS version recommended)
--   [npm](https://www.npmjs.com/) (usually comes with Node.js)
--   A [Firebase](https://firebase.google.com/) account and project.
+- [Node.js](https://nodejs.org/) (LTS recommended)
+- [npm](https://www.npmjs.com/)
+- A [Firebase](https://firebase.google.com/) project (or local Firebase Emulators for development/testing)
 
-## 🚀 Installation
+## Installation & Setup
 
-1.  **Clone the repository**
-    ```bash
-    git clone https://github.com/n-timurka/gym-assistant.git
-    cd gym-assistant
-    ```
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/n-timurka/gym-assistant.git
+   cd gym-assistant
+   ```
 
-2.  **Install dependencies**
-    ```bash
-    npm install
-    ```
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-3.  **Configure Firebase**
-    -   Create a file named `.env` in the root directory.
-    -   Copy the contents from `.env.example` (if available) or use the following template:
-        ```env
-        VITE_FIREBASE_API_KEY=your_api_key
-        VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
-        VITE_FIREBASE_PROJECT_ID=your_project_id
-        VITE_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
-        VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
-        VITE_FIREBASE_APP_ID=your_app_id
-        ```
-    -   Replace the values with your Firebase project credentials found in the Firebase Console (Project Settings > General > Your apps).
-    -   *Note: For more details on Firebase setup, check [FIREBASE_SETUP.md](./FIREBASE_SETUP.md).*
-    - To deploy, run the command: `firebase deploy`
+3. **Configure environment variables**
+   Copy `.env.example` to `.env` and fill in your Firebase web app credentials:
+   ```env
+   VITE_FIREBASE_API_KEY=your_api_key
+   VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
+   VITE_FIREBASE_PROJECT_ID=your_project_id
+   VITE_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
+   VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
+   VITE_FIREBASE_APP_ID=your_app_id
+   ```
+   See [FIREBASE_SETUP.md](./FIREBASE_SETUP.md) for detailed Firebase setup instructions.
 
-## 🏃‍♂️ Running the App
+4. **Database seeding (optional)**
+   A seeding CLI script exists at [data/seed.ts](./data/seed.ts). Note that `data/seed.ts` currently imports `./templates` instead of `../src/data/templates` and does not yet remap `similar` IDs from `extId` (tracked in issue `#13`).
 
-Start the development server:
+## Common Scripts
 
 ```bash
-npm run dev
-# or
-ionic serve
+npm run dev                  # Start Vite dev server
+npm run build                # Type-check and build production bundle to dist/
+npm run preview              # Preview production build locally
+npm run typecheck            # Run vue-tsc --noEmit
+npm run lint                 # Run ESLint across the repo
+npm run lint:fix             # Auto-fix ESLint issues
+
+# Testing & Emulators
+npm run emulators            # Start Auth/Firestore/Storage emulators (demo-my-app)
+npm run test:unit            # Run Vitest unit tests
+npm run test:unit:watch      # Run Vitest in watch mode
+npm run test:unit:coverage   # Run Vitest with V8 coverage
+npm run test:component       # Run Cypress component tests
+npm run test:e2e             # Run Cypress E2E tests
+npm run test:e2e:ci          # Start emulators + dev:e2e + run Cypress E2E in Chrome
+npm run test:all             # Run unit, E2E, and component suites
+
+# Deployment
+npm run firebase:deploy      # Deploy dist/ to Firebase Hosting
 ```
 
-The application will be available at `http://localhost:8100` (or `http://localhost:5173` depending on your setup).
+## Documentation
 
-## 📱 User Guide
+- **[Architecture](./docs/architecture.md)**: System overview, exact dependency versions, directory layout, and module inventory.
+- **[Data Schema & Security Rules](./docs/data-schema.md)**: Firestore collections, TypeScript types, recommended indexes, and actual `firestore.rules` / `storage.rules`.
+- **[Main User Flows](./docs/flows.md)**: End-to-end flows for auth, planning, workouts, exercises, programs, and account.
+- **[Testing Guide](./docs/testing.md)**: Vitest unit tests, Cypress component tests, Cypress E2E tests, and Firebase Emulator setup.
+- **[Coding Style](./docs/coding-style.md)**: TypeScript, Vue 3, Ionic, and clean code conventions.
+- **[Firebase Setup](./FIREBASE_SETUP.md)**: Firebase project setup and configuration.
+- **[GitHub Issues Index](./docs/planning/github-issues.md)**: Authoritative task tracker.
 
-### 1. Account Setup
--   Sign up for a new account using your email and password.
--   You can verify your email if required by your Firebase settings.
+## Contributing
 
-### 2. Browsing Exercises
--   Navigate to the **Exercises** tab.
--   Filter by **Category** (Chest, Back, Legs, etc.) or **Type** (Free Weights, Machines, etc.).
--   Click on any exercise to view details, instructions, and **Similar Exercises**.
--   **Database Seeding**: Populate the database with initial exercise data using the seed script: `npx tsx data/seed.ts` (see [FIREBASE_SETUP.md](./FIREBASE_SETUP.md)).
+Contributions are welcome! Please open an issue or submit a Pull Request.
 
-### 3. Creating a Workout
--   Go to the **Workouts** tab.
--   Click the **+** button to create a new workout plan.
--   Add exercises from the library.
--   Set your target sets and reps.
-
-### 4. Training
--   Open a planned workout and click **Start Training**.
--   Log your actual weights and reps as you go.
--   Use the built-in rest timer between sets.
--   You can **Swap** exercises on the fly if a machine is busy—Gym Assistant will suggest similar alternatives!
--   Click **End Workout** when finished to save your progress.
-
-## 📚 Documentation & Developer Guides
-
-- **[System Architecture](./docs/architecture.md)**: Layering, component tree, state management, and Capacitor/PWA integration.
-- **[Data Schema & Rules](./docs/data-schema.md)**: Cloud Firestore collections, document interfaces, composite indexes, and security rules.
-- **[Coding Style & Guidelines](./docs/coding-style.md)**: TypeScript standards, Vue 3 / Ionic conventions, async error handling, and clean code rules.
-- **[Task Backlog (P0, P1, P2)](./TASKS.md)**: Prioritized backlog of actionable implementation tasks with acceptance criteria.
-- **[Firebase Setup Guide](./FIREBASE_SETUP.md)**: Firebase project configuration, authentication, Firestore, storage, and rules deployment.
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 📄 License
+## License
 
 This project is licensed under the MIT License.

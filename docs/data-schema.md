@@ -1,6 +1,6 @@
-# Gym Assistant — Data Schema Documentation
+# Gym Assistant — Data Schema & Security Rules
 
-This document defines the Cloud Firestore data model, collection hierarchies, document schemas, query indexing requirements, and security rules for **Gym Assistant**.
+This document defines the Cloud Firestore data model, TypeScript interfaces (from [src/types/firebase.types.ts](../src/types/firebase.types.ts)), collection schemas, composite indexes, and the **actual** security rules currently configured in the repository.
 
 ---
 
@@ -26,302 +26,275 @@ erDiagram
 
     USERS {
         string id PK "Firebase Auth UID"
-        string Name "User full name"
-        string birthDate "ISO Date String"
+        string userId FK "Auth UID"
+        string Name "User full name (PascalCase)"
+        string birthDate "ISO date string"
         number height "Height in cm"
         number weight "Weight in kg"
         number bmi "Calculated BMI"
         string bodyComposition "Body type description"
-        array weightHistory "Weight logs over time"
-        timestamp createdAt
-        timestamp updatedAt
+        array weightHistory "WeightHistoryEntry[]"
+        date createdAt
+        date updatedAt
     }
 
     EXERCISES {
-        string id PK "Firestore Document ID"
-        string extId "Legacy numeric string identifier"
+        string id PK "Firestore document ID"
+        string extId "Optional legacy string ID"
         string name "Exercise name"
         string category "ExerciseCategory enum"
         string type "ExerciseType enum"
-        string description "Instructional overview"
+        string description "Optional overview"
         array howTo "Step-by-step instructions"
-        array primaryMuscles "Targeted muscle groups"
-        array secondaryMuscles "Assisting muscle groups"
-        array tips "Form tips"
-        array similar "Document IDs of alternative exercises"
-        string picture "Relative asset path or storage URL"
-        string videoUrl "Optional demonstration video"
+        array primaryMuscles "Primary muscle groups"
+        array secondaryMuscles "Secondary muscle groups"
+        array tips "Form cues and tips"
+        array similar "Alternative exercise IDs"
+        string picture "Asset path or storage URL"
+        string videoUrl "Optional video link"
     }
 
     WORKOUTS {
-        string id PK "Firestore Document ID"
+        string id PK "Firestore document ID"
         string userId FK "Auth UID"
-        date date "Workout scheduled/performed date"
+        date date "Scheduled or performed date"
         string status "Planned | Ongoing | Completed"
-        string startTime "ISO String"
-        string endTime "ISO String"
-        array exercises "Array of WorkoutExercise objects"
-        timestamp createdAt
-        timestamp updatedAt
+        string startTime "Optional ISO string"
+        string endTime "Optional ISO string"
+        array exercises "WorkoutExercise[]"
+        date createdAt
+        date updatedAt
     }
 
     PROGRAMS {
-        string id PK "Firestore Document ID"
+        string id PK "Firestore document ID"
         string userId FK "Auth UID"
         string name "Program name"
-        string description "Program description"
+        string description "Optional description"
         number workoutsPerWeek "Target frequency"
-        string difficultyLevel "Beginner | Intermediate | Advanced"
-        boolean isActive "Currently active program"
-        array workouts "Array of ProgramWorkout objects"
-        timestamp createdAt
-        timestamp updatedAt
+        string difficultyLevel "Difficulty label"
+        boolean isActive "Active flag"
+        array workouts "ProgramWorkout[]"
+        date createdAt
+        date updatedAt
     }
 
     PROGRESS {
-        string id PK "Firestore Document ID"
+        string id PK "Firestore document ID"
         string userId FK "Auth UID"
-        string exerciseId FK "Exercise ID"
-        date date "Date of achievement"
-        number weight "Max weight in kg (or duration in min for cardio)"
-        timestamp createdAt
-        timestamp updatedAt
+        string exerciseId FK "Exercise document ID"
+        reference exerciseRef "DocumentReference to exercises/{id}"
+        date date "Date of record"
+        number weight "Max weight (kg) or duration (min) for cardio"
+        date createdAt
+        date updatedAt
+    }
+
+    WEEK_PLANS {
+        string id PK "Firestore document ID"
+        string userId FK "Auth UID"
+        string weekStart "ISO date of Monday"
+        array exercises "Exercise IDs"
+        array completed "Completed exercise IDs"
+        number exercisesPerWorkout "Target exercises per workout"
+        date createdAt
+        date updatedAt
     }
 ```
 
 ---
 
-## 2. Firestore Collections & Document Schemas
+## 2. Firestore Collections (`Collections` Enum)
 
-### 2.1 Collection: `users`
+Defined in [src/types/firebase.types.ts](../src/types/firebase.types.ts):
+
+- `Collections.WORKOUTS = "workouts"`
+- `Collections.USERS = "users"`
+- `Collections.EXERCISES = "exercises"`
+- `Collections.WEEK_PLANS = "week_plans"`
+- `Collections.PROGRESS = "progress"`
+- `Collections.PROGRAMS = "programs"`
+
+All documents extend `FirestoreDocument`:
+```typescript
+export interface FirestoreDocument {
+  id: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+```
+
+### 2.1 `users` (`PersonalData` / `UserProfile`)
 *Document ID*: Matches the user's Firebase Auth `UID`.
 
+Currently, `PersonalData` is actively stored in `users`:
+
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
-| `id` | `string` | Yes | Firebase Auth UID. |
-| `Name` | `string` | Yes | User's display/full name (*Note: see Section 3 for naming issue*). |
-| `birthDate` | `string` | Yes | Birth date in `YYYY-MM-DD` format. |
-| `height` | `number` | Yes | Height in centimeters (e.g. `180`). |
-| `weight` | `number` | Yes | Current body weight in kilograms (e.g. `78.5`). |
+| `id` | `string` | Yes | Document ID (Auth UID). |
+| `userId` | `string` | Yes | Firebase Auth UID. |
+| `Name` | `string` | Yes | Display/full name (PascalCase — see Section 3). |
+| `birthDate` | `string` | Yes | Date string (e.g. `YYYY-MM-DD`). |
+| `height` | `number` | Yes | Height in centimeters. |
+| `weight` | `number` | Yes | Current weight in kilograms. |
 | `bmi` | `number` | Yes | Calculated Body Mass Index. |
-| `bodyComposition` | `string` | No | Optional physique description (e.g. "Athletic", "Lean"). |
-| `weightHistory` | `WeightHistoryEntry[]` | No | Array of `{ date: string, weight: number }` objects. |
-| `createdAt` | `Timestamp / Date` | Yes | Document creation timestamp. |
-| `updatedAt` | `Timestamp / Date` | Yes | Last update timestamp. |
+| `bodyComposition` | `string` | Yes | Physique description. |
+| `weightHistory` | `WeightHistoryEntry[]` | Yes | `{ date: string; weight: number }[]`. |
+| `createdAt` / `updatedAt` | `Date` | No | Managed timestamps. |
 
----
+> **Note:** `UserProfile` (`displayName`, `email`, `photoURL?`, `goals?`, `preferences?`) is also declared in `firebase.types.ts` but is not currently persisted separately from `PersonalData`.
 
-### 2.2 Collection: `exercises`
-*Document ID*: Auto-generated Firestore document ID. Global shared catalog.
+### 2.2 `exercises` (`Exercise`)
+Shared global catalog of exercises.
 
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
-| `id` | `string` | Yes | Document ID. |
-| `extId` | `string` | Yes | Stable legacy ID (e.g. `"1"`, `"2"`) used for image asset naming (`/assets/exercises/{extId}.png`). |
-| `name` | `string` | Yes | Exercise title (e.g. "Barbell Bench Press"). |
-| `category` | `string` | Yes | One of: `"Chest"`, `"Back"`, `"Shoulders"`, `"Biceps"`, `"Triceps"`, `"Legs"`, `"Abs"`, `"Cardio"`. |
-| `type` | `string` | Yes | One of: `"Free weights"`, `"Machines"`, `"Cable Machine"`, `"No Equipment"`. |
-| `description` | `string` | No | Short overview of the exercise. |
-| `howTo` | `string[]` | No | Ordered list of execution steps. |
-| `primaryMuscles` | `string[]` | No | Primary muscle groups targeted. |
-| `secondaryMuscles` | `string[]` | No | Secondary muscles involved. |
-| `tips` | `string[]` | No | Coaching cues and safety advice. |
-| `similar` | `string[]` | No | Array of Firestore document IDs of alternative exercises. |
-| `picture` | `string` | No | Storage URL or local asset filename. |
-| `videoUrl` | `string` | No | Optional video demonstration link. |
+| `id` | `string` | Yes | Firestore document ID. |
+| `extId` | `string` | No | Stable legacy identifier for image assets / seeding. |
+| `name` | `string` | Yes | Exercise name. |
+| `category` | `ExerciseCategory` | Yes | `"Chest" \| "Back" \| "Shoulders" \| "Biceps" \| "Triceps" \| "Legs" \| "Abs" \| "Cardio"`. |
+| `type` | `ExerciseType` | Yes | `"Free weights" \| "Machines" \| "Cable Machine" \| "No Equipment"`. |
+| `description` | `string` | No | Exercise overview. |
+| `howTo` | `string[]` | No | Execution steps. |
+| `primaryMuscles` | `string[]` | No | Primary targeted muscles. |
+| `secondaryMuscles` | `string[]` | No | Assisting muscles. |
+| `tips` | `string[]` | No | Coaching cues and safety tips. |
+| `similar` | `string[]` | No | Alternative exercise IDs. |
+| `picture` | `string` | No | Local asset path or Firebase Storage URL. |
+| `videoUrl` | `string` | No | Optional demonstration video URL. |
 
----
-
-### 2.3 Collection: `workouts`
-*Document ID*: Auto-generated Firestore document ID.
+### 2.3 `workouts` (`Workout`)
 
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
 | `id` | `string` | Yes | Document ID. |
 | `userId` | `string` | Yes | Owner's Firebase Auth UID. |
-| `date` | `Date / Timestamp` | Yes | Date the workout is scheduled for or completed on. |
-| `status` | `string` | Yes | One of: `"Planned"`, `"Ongoing"`, `"Completed"`. |
-| `startTime` | `string` | No | ISO timestamp when workout was started. |
-| `endTime` | `string` | No | ISO timestamp when workout was ended. |
-| `exercises` | `WorkoutExercise[]` | Yes | Array of embedded exercise objects. |
-| `createdAt` | `Date / Timestamp` | Yes | Creation timestamp. |
-| `updatedAt` | `Date / Timestamp` | Yes | Last update timestamp. |
+| `date` | `Date` | Yes | Scheduled or performed date. |
+| `status` | `WorkoutStatus` | Yes | `"Planned" \| "Ongoing" \| "Completed"`. |
+| `startTime` | `string` | No | ISO timestamp when started. |
+| `endTime` | `string` | No | ISO timestamp when completed. |
+| `exercises` | `WorkoutExercise[]` | Yes | Embedded workout exercises and sets. |
 
-#### Embedded Type: `WorkoutExercise`
+Embedded types:
 ```typescript
-interface WorkoutExercise {
-  exerciseId: string;       // References exercises collection doc ID
-  exercise?: Exercise;      // Populated on client side for display
-  sets: ExerciseSet[];      // Logged sets
-  order?: number;           // Display ordering
+export interface ExerciseSet {
+  weight: number;      // Weight in kg (or duration in min for Cardio)
+  reps: number;        // Repetitions performed (0 for Cardio)
+  isCompleted: boolean;
+}
+
+export interface WorkoutExercise {
+  exerciseId: string;
+  exercise?: Exercise; // Client-side hydration
+  sets: ExerciseSet[];
+  order?: number;
 }
 ```
 
-#### Embedded Type: `ExerciseSet`
-```typescript
-interface ExerciseSet {
-  weight: number;           // Weight in kg (or duration in min for Cardio)
-  reps: number;             // Repetitions performed (0 for Cardio)
-  isCompleted: boolean;     // Whether set was completed
-}
-```
-
----
-
-### 2.4 Collection: `programs`
-*Document ID*: Auto-generated Firestore document ID.
+### 2.4 `programs` (`Program`)
 
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
 | `id` | `string` | Yes | Document ID. |
 | `userId` | `string` | Yes | Owner's Firebase Auth UID. |
-| `name` | `string` | Yes | Program name (e.g. "Fullbody 3-Day Split"). |
-| `description` | `string` | No | Overview of program goals and schedule. |
-| `workoutsPerWeek` | `number` | Yes | Planned frequency (e.g. `3`). |
-| `difficultyLevel` | `string` | Yes | "Beginner", "Intermediate", or "Advanced". |
-| `isActive` | `boolean` | Yes | Whether this is the user's active program. |
-| `workouts` | `ProgramWorkout[]` | Yes | Nested workouts belonging to this program. |
+| `name` | `string` | Yes | Program name. |
+| `description` | `string` | No | Program goals and overview. |
+| `workoutsPerWeek` | `number` | Yes | Planned weekly frequency. |
+| `difficultyLevel` | `string` | Yes | Difficulty level (e.g. Beginner, Intermediate, Advanced). |
+| `isActive` | `boolean` | Yes | Whether this is the active program. |
+| `workouts` | `ProgramWorkout[]` | Yes | Nested workout templates. |
 
-#### Embedded Type: `ProgramWorkout`
+Embedded types:
 ```typescript
-interface ProgramWorkout {
-  id: string;               // Unique workout identifier within program
-  name: string;             // e.g. "Day A - Push & Quads"
+export interface ProgramWorkoutExercise {
+  exerciseId: string;
+  exercise?: Exercise;
+  sets: number;
+  reps: number;
+  order?: number;
+}
+
+export interface ProgramWorkout {
+  id: string;
+  name: string;
   exercises: ProgramWorkoutExercise[];
 }
-
-interface ProgramWorkoutExercise {
-  exerciseId: string;       // Exercise document ID
-  exercise?: Exercise;      // Hydrated exercise metadata
-  sets: number;             // Target sets count
-  reps: number;             // Target repetitions count
-  order?: number;           // Display index
-}
 ```
 
----
-
-### 2.5 Collection: `progress`
-*Document ID*: Auto-generated Firestore document ID.
+### 2.5 `progress` (`Progress`)
 
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
 | `id` | `string` | Yes | Document ID. |
-| `userId` | `string` | Yes | Owner's Auth UID. |
-| `exerciseId` | `string` | Yes | Target exercise document ID. |
-| `date` | `Date / Timestamp` | Yes | Date recorded. |
-| `weight` | `number` | Yes | Max weight in kg (or duration in min for cardio). |
+| `userId` | `string` | Yes | Owner's Firebase Auth UID. |
+| `exerciseId` | `string` | Yes | Target exercise document ID (for querying). |
+| `exerciseRef` | `DocumentReference` | Yes | Firestore reference to `exercises/{exerciseId}`. |
+| `date` | `Date` | Yes | Date of recorded achievement. |
+| `weight` | `number` | Yes | Most common weight in kg (or max duration in min for Cardio). |
+
+### 2.6 `week_plans` (`WeekPlan`)
+
+| Field | Type | Required | Description |
+| :--- | :--- | :---: | :--- |
+| `id` | `string` | Yes | Document ID. |
+| `userId` | `string` | Yes | Owner's Firebase Auth UID. |
+| `weekStart` | `string` | Yes | ISO date string of the Monday starting the week. |
+| `exercises` | `string[]` | Yes | Array of planned exercise IDs. |
+| `completed` | `string[]` | No | Array of completed exercise IDs. |
+| `exercisesPerWorkout` | `number` | No | Number of exercises to assign per workout. |
 
 ---
 
-## 3. Known Data Model Issues to Resolve
+## 3. Known Data Model & Seed Issues
 
-1. **Cardio Overload Anti-Pattern**:
-   `ExerciseSet.weight` and `Progress.weight` are overloaded to represent time in minutes when `exercise.category === 'Cardio'`. This creates user-facing formatting defects (e.g. `"30 kg Best"` for running).  
-   *Target Solution*: Introduce explicit fields or a polymorphic structure (`reps?: number`, `weightKg?: number`, `durationMinutes?: number`).
-2. **Casing Discrepancy in `PersonalData`**:
-   `PersonalData.Name` is PascalCase, while all other fields across all collections are camelCase (`userId`, `birthDate`, `weightHistory`).
-3. **Dead / Unused `UserProfile` Model**:
-   `UserProfile` in `src/types/firebase.types.ts` is never used by views; `PersonalData` is used instead. Clean up or consolidate.
-4. **Seed Foreign Key Mismatch in `data/seed.ts`**:
-   `data/exercises.ts` defines `similar: ["10", "11"]` using `extId` values. When written to Firestore via `addDoc`, new random document IDs are generated, but `similar` is left holding `extId` strings. A two-pass resolution must map `extId` to generated Firestore document IDs.
+1. **Cardio Overload**: `ExerciseSet.weight` and `Progress.weight` store duration (minutes) when `category === ExerciseCategory.CARDIO`.
+2. **Casing Inconsistency**: `PersonalData.Name` uses PascalCase while all other fields use camelCase.
+3. **Separate `UserProfile` vs `PersonalData`**: Both interfaces exist in `firebase.types.ts` (tracked for Account View improvements in issue `#11`).
+4. **Seeder Import Path & `similar` Mapping**: [data/seed.ts](../data/seed.ts) imports `./templates`, whereas the templates file is located at `src/data/templates.ts`. Additionally, `similar` references `extId` strings rather than resolved Firestore document IDs (tracked in issue `#13`).
 
 ---
 
-## 4. Required Composite Indexes (`firestore.indexes.json`)
+## 4. Recommended Composite Indexes
 
-To prevent runtime `FAILED_PRECONDITION` query errors in Firestore, the following indexes are required:
+The repository does not currently commit a `firestore.indexes.json` file, and [firebase.json](../firebase.json) only configures `firestore.rules`. For production queries using `where` + `orderBy`, the following composite indexes are recommended:
 
-```json
-{
-  "indexes": [
-    {
-      "collectionGroup": "workouts",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "userId", "order": "ASCENDING" },
-        { "fieldPath": "date", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "programs",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "userId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "progress",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "userId", "order": "ASCENDING" },
-        { "fieldPath": "exerciseId", "order": "ASCENDING" },
-        { "fieldPath": "date", "order": "DESCENDING" }
-      ]
-    }
-  ],
-  "fieldOverrides": []
-}
-```
+- `workouts`: `userId` (ASC), `date` (ASC)
+- `programs`: `userId` (ASC), `createdAt` (DESC) — used by `programService.getUserPrograms` and `subscribeUserPrograms`
+- `progress`: `userId` (ASC), `exerciseId` (ASC), `date` (DESC)
 
 ---
 
-## 5. Security Rules Specification (`firestore.rules`)
+## 5. Actual Security Rules
 
-The security model requires strict user ownership isolation:
+### 5.1 Firestore Rules ([firestore.rules](../firestore.rules))
 
 ```javascript
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-
-    // Global exercise catalog: readable by authenticated users; read-only to clients
-    match /exercises/{exerciseId} {
-      allow read: if isAuthenticated();
-      allow write: if false; // Writes restricted to admin / seed CLI
-    }
-
-    // User profiles
-    match /users/{userId} {
-      allow read, write: if isOwner(userId);
-    }
-
-    // Workouts
-    match /workouts/{workoutId} {
-      allow read, write: if isAuthenticated() && (
-        resource == null || resource.data.userId == request.auth.uid
-      ) && request.resource.data.userId == request.auth.uid;
-    }
-
-    // Programs
-    match /programs/{programId} {
-      allow read, write: if isAuthenticated() && (
-        resource == null || resource.data.userId == request.auth.uid
-      ) && request.resource.data.userId == request.auth.uid;
-    }
-
-    // Progress records
-    match /progress/{progressId} {
-      allow read, write: if isAuthenticated() && (
-        resource == null || resource.data.userId == request.auth.uid
-      ) && request.resource.data.userId == request.auth.uid;
-    }
-
-    // Weekly plans
-    match /week_plans/{planId} {
-      allow read, write: if isAuthenticated() && (
-        resource == null || resource.data.userId == request.auth.uid
-      ) && request.resource.data.userId == request.auth.uid;
+    match /{document=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }
 ```
+
+> **Security Note:** Current `firestore.rules` only require authentication (`request.auth != null`) and do **not** enforce per-user document ownership (`resource.data.userId == request.auth.uid`) or read-only protection for `exercises`. Tightening these rules to ownership-based access is recommended before multi-user production scaling.
+
+### 5.2 Storage Rules ([storage.rules](../storage.rules))
+
+```javascript
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+  }
+}
+```
+
+Storage currently allows public reads (for exercise media assets) and authenticated writes across all paths.
