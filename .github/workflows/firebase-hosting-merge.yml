@@ -41,3 +41,4 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GYM_ASSISTANT_2E9F7 }}
           channelId: live
           projectId: gym-assistant-2e9f7
+          firebaseToolsVersion: '15.0.0'
